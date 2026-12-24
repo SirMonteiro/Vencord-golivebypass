@@ -19,7 +19,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const FILE = "src/main/updater/http.ts";
-const FIND = "async function calculateGitChanges() {";
+const FIND = "async function listUpdates() {";
+const FETCH_FN = "async function fetchUpdate() {";
 
 let source;
 try {
@@ -36,19 +37,25 @@ if (start === -1) {
     process.exit(1);
 }
 
-// End of the function: the first closing brace at column 0 after the declaration.
-const end = source.indexOf("\n}\n", start);
-if (end === -1) {
-    console.error(`[patch-updater] Could not find the end of calculateGitChanges() in ${FILE}.`);
+if (!source.includes(FETCH_FN)) {
+    console.error(`[patch-updater] Could not find "${FETCH_FN}" in ${FILE}.`);
+    console.error("[patch-updater] Upstream Vencord probably changed the updater. Update this patch.");
     process.exit(1);
 }
 
-const replacement = `async function calculateGitChanges() {
+// End of the function: the first closing brace at column 0 after the declaration.
+const end = source.indexOf("\n}\n", start);
+if (end === -1) {
+    console.error(`[patch-updater] Could not find the end of listUpdates() in ${FILE}.`);
+    process.exit(1);
+}
+
+const replacement = `async function listUpdates() {
     // Custom build: the upstream commit is not present in this repository's history,
-    // so the GitHub compare API would 404. fetchUpdates() already decided we are
+    // so the GitHub compare API would 404. fetchUpdate() already decided we are
     // outdated based on the release name; surface a single entry so the UI and the
     // auto-updater proceed. The real files come from the release assets.
-    const isOutdated = await fetchUpdates();
+    const isOutdated = await fetchUpdate();
     if (!isOutdated) return [];
 
     return [{
